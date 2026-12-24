@@ -16,6 +16,34 @@ For a detailed architecture diagram and component explanation, see the [InfraPil
 
 The dashboard provides real-time visibility into Linux, Windows, and Docker resource utilization and service status.
 
+
+## Monitoring Evidence
+
+### Windows Server Monitoring
+
+![Windows Monitoring](docs/images/windows-monitoring.png)
+
+Windows CPU, memory, disk utilization, and network traffic monitoring.
+
+### Docker Container Monitoring
+
+![Docker Monitoring](docs/images/docker-monitoring.png)
+
+Container resource utilization, including CPU and memory usage.
+
+### Prometheus Monitoring Targets
+
+![Prometheus Targets](docs/images/prometheus-targets.png)
+
+Prometheus scrape target health and exporter availability.
+
+### Uptime Kuma Service Monitoring
+
+![Uptime Kuma](docs/images/uptime-kuma.png)
+
+Service availability monitoring for the InfraPilot infrastructure.
+
+
 InfraPilot uses the following architecture:
 
 ```mermaid
