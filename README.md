@@ -8,6 +8,8 @@ The goal is to build a lightweight, modular infrastructure management platform w
 
 ## Architecture
 
+For a detailed architecture diagram and component explanation, see the [InfraPilot Architecture Documentation](docs/architecture.md).
+
 InfraPilot uses the following architecture:
 
 ```mermaid
