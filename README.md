@@ -10,6 +10,12 @@ The goal is to build a lightweight, modular infrastructure management platform w
 
 For a detailed architecture diagram and component explanation, see the [InfraPilot Architecture Documentation](docs/architecture.md).
 
+### Infrastructure Overview
+
+![InfraPilot Infrastructure Overview](docs/images/infrastructure-overview.png)
+
+The dashboard provides real-time visibility into Linux, Windows, and Docker resource utilization and service status.
+
 InfraPilot uses the following architecture:
 
 ```mermaid
