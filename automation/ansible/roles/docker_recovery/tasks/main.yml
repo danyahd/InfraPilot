@@ -1,0 +1,51 @@
+
+---
+- name: Check approved InfraPilot containers
+  ansible.builtin.command:
+    argv:
+      - docker
+      - inspect
+      - --format
+      - '{% raw %}{{.State.Running}}{% endraw %}'
+      - "{{ item }}"
+  loop:
+    - infrapilot-prometheus
+    - infrapilot-grafana
+    - infrapilot-uptime-kuma
+    - infrapilot-cadvisor
+    - infrapilot-node-exporter
+  register: container_states
+  changed_when: false
+  failed_when: false
+
+- name: Restart stopped existing containers
+  ansible.builtin.command:
+    argv:
+      - docker
+      - start
+      - "{{ item.item }}"
+  loop: "{{ container_states.results }}"
+  when:
+    - item.rc == 0
+    - item.stdout != "true"
+  register: recovery_results
+
+
+- name: Verify recovered containers
+  ansible.builtin.command:
+    argv:
+      - docker
+      - inspect
+      - --format
+      - '{% raw %}{{.State.Running}}{% endraw %}'
+      - "{{ item.item.item }}"
+  loop: "{{ recovery_results.results | default([]) }}"
+  when: not item.skipped | default(false)
+  register: verification_results
+  changed_when: false
+
+- name: Display recovery verification
+  ansible.builtin.debug:
+    msg: "{{ item.item.item }} recovery status: {{ 'RUNNING' if item.stdout == 'true' else 'NOT RUNNING' }}"
+  loop: "{{ verification_results.results | default([]) }}"
+  when: not item.skipped | default(false)

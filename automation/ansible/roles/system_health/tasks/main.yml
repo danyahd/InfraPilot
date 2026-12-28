@@ -1,0 +1,34 @@
+---
+- name: Display server hostname
+  ansible.builtin.debug:
+    msg: "Server hostname: {{ ansible_facts['hostname'] }}"
+
+- name: Display operating system
+  ansible.builtin.debug:
+    msg: "Operating system: {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}"
+
+- name: Display CPU information
+  ansible.builtin.debug:
+    msg: "CPU architecture: {{ ansible_facts['architecture'] }}"
+
+- name: Display memory information
+  ansible.builtin.debug:
+    msg: "Total RAM: {{ (ansible_facts['memtotal_mb'] / 1024) | round(2) }} GB"
+
+- name: Check root filesystem usage
+  ansible.builtin.command: df -h /
+  register: disk_usage
+  changed_when: false
+
+- name: Display disk usage
+  ansible.builtin.debug:
+    var: disk_usage.stdout_lines
+
+- name: Display system uptime
+  ansible.builtin.command: uptime -p
+  register: system_uptime
+  changed_when: false
+
+- name: Show uptime
+  ansible.builtin.debug:
+    msg: "{{ system_uptime.stdout }}"

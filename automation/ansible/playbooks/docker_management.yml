@@ -1,0 +1,8 @@
+---
+- name: InfraPilot - Docker Management
+  hosts: ubuntu_servers
+  become: true
+  gather_facts: false
+
+  roles:
+    - docker_management

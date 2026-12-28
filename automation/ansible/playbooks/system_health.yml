@@ -1,0 +1,7 @@
+---
+- name: InfraPilot - Ubuntu System Health Check
+  hosts: ubuntu_servers
+  gather_facts: true
+
+  roles:
+    - system_health

@@ -1,0 +1,22 @@
+
+---
+- name: InfraPilot - Ubuntu System Maintenance
+  hosts: ubuntu_servers
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Refresh APT package index
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Check Docker service status
+      ansible.builtin.command: systemctl is-active docker
+      register: docker_status
+      changed_when: false
+      failed_when: false
+
+    - name: Display Docker service status
+      ansible.builtin.debug:
+        msg: "Docker service status: {{ docker_status.stdout }}"
