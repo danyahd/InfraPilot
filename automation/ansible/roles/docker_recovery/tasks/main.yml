@@ -1,51 +1,82 @@
+- name: Define approved InfraPilot services
+  ansible.builtin.set_fact:
+    infrapilot_services:
+      - prometheus
+      - grafana
+      - uptime-kuma
+      - cadvisor
+      - node-exporter
 
----
-- name: Check approved InfraPilot containers
+- name: Inspect approved containers
   ansible.builtin.command:
     argv:
       - docker
       - inspect
       - --format
-      - '{% raw %}{{.State.Running}}{% endraw %}'
-      - "{{ item }}"
-  loop:
-    - infrapilot-prometheus
-    - infrapilot-grafana
-    - infrapilot-uptime-kuma
-    - infrapilot-cadvisor
-    - infrapilot-node-exporter
-  register: container_states
+      - '{% raw %}{{.State.Status}}|{{if .State.Health}}{{.State.Health.Status}}{{else}}no-healthcheck{{end}}{% endraw %}'
+      - "infrapilot-{{ item }}"
+  loop: "{{ infrapilot_services }}"
+  register: container_inspections
   changed_when: false
   failed_when: false
 
-- name: Restart stopped existing containers
+- name: Recover stopped or missing services
   ansible.builtin.command:
     argv:
       - docker
-      - start
+      - compose
+      - -f
+      - /home/kld/infrapilot/infrastructure/docker/docker-compose.yml
+      - up
+      - -d
       - "{{ item.item }}"
-  loop: "{{ container_states.results }}"
+  loop: "{{ container_inspections.results }}"
+  when: item.rc != 0 or item.stdout.split('|')[0] != 'running'
+  register: compose_recovery
+  changed_when: true
+
+- name: Restart unhealthy containers
+  ansible.builtin.command:
+    argv:
+      - docker
+      - restart
+      - "infrapilot-{{ item.item }}"
+  loop: "{{ container_inspections.results }}"
   when:
     - item.rc == 0
-    - item.stdout != "true"
-  register: recovery_results
+    - item.stdout.split('|')[0] == 'running'
+    - item.stdout.split('|')[1] == 'unhealthy'
+  register: unhealthy_recovery
+  changed_when: true
 
-
-- name: Verify recovered containers
+- name: Verify all approved containers after recovery
   ansible.builtin.command:
     argv:
       - docker
       - inspect
       - --format
-      - '{% raw %}{{.State.Running}}{% endraw %}'
-      - "{{ item.item.item }}"
-  loop: "{{ recovery_results.results | default([]) }}"
-  when: not item.skipped | default(false)
-  register: verification_results
+      - '{% raw %}{{.State.Status}}|{{if .State.Health}}{{.State.Health.Status}}{{else}}no-healthcheck{{end}}{% endraw %}'
+      - "infrapilot-{{ item }}"
+  loop: "{{ infrapilot_services }}"
+  register: final_container_states
   changed_when: false
+  failed_when: false
 
-- name: Display recovery verification
+- name: Display final recovery report
   ansible.builtin.debug:
-    msg: "{{ item.item.item }} recovery status: {{ 'RUNNING' if item.stdout == 'true' else 'NOT RUNNING' }}"
-  loop: "{{ verification_results.results | default([]) }}"
-  when: not item.skipped | default(false)
+    msg: >-
+      {{ item.item }}:
+      {{ item.stdout if item.rc == 0 else 'MISSING OR INSPECTION FAILED' }}
+  loop: "{{ final_container_states.results }}"
+
+- name: Validate final container states
+  ansible.builtin.assert:
+    that:
+      - item.rc == 0
+      - item.stdout.split('|')[0] == 'running'
+      - item.stdout.split('|')[1] in ['healthy', 'no-healthcheck']
+    fail_msg: >-
+      Recovery failed for {{ item.item }}.
+      Final state: {{ item.stdout | default('missing') }}
+    success_msg: "{{ item.item }} passed recovery validation."
+  loop: "{{ final_container_states.results }}"
