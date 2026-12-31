@@ -221,16 +221,19 @@ GitHub: https://github.com/danyahd
 
 ## Automation
 
-InfraPilot uses Ansible to automate infrastructure inspection,
-Docker management, and container recovery.
+InfraPilot uses Ansible to automate Ubuntu system inspection,
+Docker management, container health monitoring, and recovery.
 
 ### Implemented capabilities
 
 - Ubuntu system health inspection.
-- Docker service monitoring.
-- Container health inspection.
-- Automated recovery of stopped approved containers.
-- Post-recovery verification.
+- Docker service status monitoring.
+- Docker health checks for Prometheus, Grafana, Node Exporter,
+  cAdvisor, and Uptime Kuma.
+- Automated recovery of stopped or missing approved containers.
+- Automatic restart of unhealthy containers.
+- Post-recovery health checks and state verification.
+- Validation of container recovery results.
 
 See the [Ansible Automation Documentation](docs/ansible-automation.md)
 for architecture details, playbooks, execution instructions, and validation results.

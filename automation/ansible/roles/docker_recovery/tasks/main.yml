@@ -49,6 +49,25 @@
   register: unhealthy_recovery
   changed_when: true
 
+- name: Wait for containers to become healthy
+  ansible.builtin.command:
+    argv:
+      - docker
+      - inspect
+      - --format
+      - '{% raw %}{{.State.Status}}|{{if .State.Health}}{{.State.Health.Status}}{{else}}no-healthcheck{{end}}{% endraw %}'
+      - "infrapilot-{{ item }}"
+  loop: "{{ infrapilot_services }}"
+  register: container_wait_result
+  changed_when: false
+  failed_when: false
+  until: >-
+    container_wait_result.rc == 0 and
+    container_wait_result.stdout is
+    search('^running\|(healthy|no-healthcheck)$')
+  retries: 30
+  delay: 5
+
 - name: Verify all approved containers after recovery
   ansible.builtin.command:
     argv:
